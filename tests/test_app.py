@@ -372,6 +372,66 @@ https://example.com/new.m3u8
         self.assertNotIn(b"/player/4", player.data)
         self.assertIn("Voltar à pasta".encode(), player.data)
 
+    def test_series_progress_marks_last_episode_and_provides_next_episode(self) -> None:
+        with iptv.database_connection() as database:
+            created_at = "2026-01-01T00:00:00+00:00"
+            for name in ("S01E01", "S01E02", "S01E03"):
+                database.execute(
+                    """
+                    INSERT INTO canais
+                        (nome, descricao, categoria, logo, tipo, fonte, ativo, criado_em)
+                    VALUES (?, '', 'Minha Série', '', 'arquivo', ?, 1, ?)
+                    """,
+                    (name, f"{name}.mp4", created_at),
+                )
+
+        for episode in ("S01E01.mp4", "S01E02.mp4", "S01E03.mp4"):
+            (iptv.VIDEO_DIR / episode).write_bytes(b"episode")
+
+        with iptv.database_connection() as database:
+            episode_ids = {
+                row["fonte"]: row["id"]
+                for row in database.execute(
+                    "SELECT id, fonte FROM canais WHERE categoria = 'Minha Série'"
+                ).fetchall()
+            }
+
+        progress = self.client.post(f"/player/{episode_ids['S01E02.mp4']}/progresso")
+        self.assertEqual(progress.status_code, 204)
+
+        folder = self.client.get("/pasta?nome=Minha+S%C3%A9rie")
+        self.assertEqual(folder.status_code, 200)
+        self.assertIn("Último episódio assistido".encode(), folder.data)
+
+        first_episode = self.client.get(
+            f"/player/{episode_ids['S01E01.mp4']}?pasta=Minha+S%C3%A9rie"
+        )
+        self.assertIn(
+            (
+                f'data-next-episode="/player/{episode_ids["S01E02.mp4"]}'
+                '?autoplay=1&amp;pasta=Minha+S%C3%A9rie"'
+            ).encode(),
+            first_episode.data,
+        )
+        last_episode = self.client.get(
+            f"/player/{episode_ids['S01E03.mp4']}?pasta=Minha+S%C3%A9rie"
+        )
+        self.assertNotIn(b"data-next-episode=", last_episode.data)
+
+    def test_series_progress_rejects_non_file_channels(self) -> None:
+        with iptv.database_connection() as database:
+            database.execute(
+                """
+                INSERT INTO canais
+                    (nome, descricao, categoria, logo, tipo, fonte, ativo, criado_em)
+                VALUES ('Canal ao vivo', '', 'Teste', '', 'stream', ?, 1, ?)
+                """,
+                ("https://example.com/live.m3u8", "2026-01-01T00:00:00+00:00"),
+            )
+
+        response = self.client.post("/player/2/progresso")
+        self.assertEqual(response.status_code, 404)
+
     def test_favorite_channel_is_protected_from_deletion(self) -> None:
         favorite = self.client.post("/player/1/favorito", follow_redirects=True)
         self.assertEqual(favorite.status_code, 200)

@@ -179,6 +179,15 @@ def init_db() -> None:
                 "Adicione video-teste.mp4 na pasta videos para começar.",
             ),
         )
+        database.execute(
+            """
+            CREATE TABLE IF NOT EXISTS progresso_series (
+                categoria TEXT PRIMARY KEY,
+                canal_id INTEGER NOT NULL,
+                atualizado_em TEXT NOT NULL
+            )
+            """
+        )
 
 
 def get_channel(channel_id: int, active_only: bool = False) -> sqlite3.Row:
@@ -468,6 +477,21 @@ def folder_view():
     query += " ORDER BY nome"
     with database_connection() as database:
         channels = database.execute(query, parameters).fetchall()
+        last_watched_channel_id = None
+        if folder:
+            last_watched = database.execute(
+                """
+                SELECT progresso_series.canal_id
+                FROM progresso_series
+                JOIN canais ON canais.id = progresso_series.canal_id
+                    AND canais.categoria = progresso_series.categoria
+                WHERE progresso_series.categoria = ?
+                    AND canais.ativo = 1 AND canais.tipo = 'arquivo'
+                """,
+                (folder,),
+            ).fetchone()
+            if last_watched is not None:
+                last_watched_channel_id = last_watched["canal_id"]
     items = [
         {
             "channel": channel,
@@ -481,6 +505,7 @@ def folder_view():
         items=items,
         folder=folder,
         favorites_only=favorites_only,
+        last_watched_channel_id=last_watched_channel_id,
         title="Favoritos" if favorites_only else (folder or "Todos os canais"),
     )
 
@@ -501,6 +526,31 @@ def player(channel_id: int):
         parameters.append(folder)
     with database_connection() as database:
         active_channels = database.execute(query + " ORDER BY categoria, nome", parameters).fetchall()
+        next_episode = None
+        if channel["tipo"] == "arquivo":
+            episodes = database.execute(
+                """
+                SELECT id, fonte FROM canais
+                WHERE ativo = 1 AND tipo = 'arquivo' AND categoria = ?
+                ORDER BY nome, id
+                """,
+                (channel["categoria"],),
+            ).fetchall()
+            available_episodes = [
+                episode
+                for episode in episodes
+                if (VIDEO_DIR / episode["fonte"]).is_file()
+            ]
+            episode_index = next(
+                (
+                    index
+                    for index, episode in enumerate(available_episodes)
+                    if episode["id"] == channel_id
+                ),
+                -1,
+            )
+            if 0 <= episode_index < len(available_episodes) - 1:
+                next_episode = available_episodes[episode_index + 1]
     current_index = next(
         (index for index, item in enumerate(active_channels) if item["id"] == channel_id),
         0,
@@ -519,10 +569,34 @@ def player(channel_id: int):
         source_available=source_available,
         previous_channel=previous_channel,
         next_channel=next_channel,
+        next_episode=next_episode,
         folder=folder,
         recording=get_recording_status(),
         recording_supported=channel["tipo"] == "stream" and shutil.which("ffmpeg") is not None,
     )
+
+
+@app.post("/player/<int:channel_id>/progresso")
+def update_series_progress(channel_id: int):
+    channel = get_channel(channel_id, active_only=True)
+    if channel["tipo"] != "arquivo":
+        abort(404)
+    with database_connection() as database:
+        database.execute(
+            """
+            INSERT INTO progresso_series (categoria, canal_id, atualizado_em)
+            VALUES (?, ?, ?)
+            ON CONFLICT(categoria) DO UPDATE SET
+                canal_id = excluded.canal_id,
+                atualizado_em = excluded.atualizado_em
+            """,
+            (
+                channel["categoria"],
+                channel_id,
+                datetime.now(timezone.utc).isoformat(),
+            ),
+        )
+    return "", 204
 
 
 @app.get("/canal/<int:channel_id>/abrir")

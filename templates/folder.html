@@ -59,7 +59,7 @@
               </span>
               <span class="folder-item-copy">
                 <strong>{{ channel.nome }}</strong>
-                <small>{{ 'Arquivo' if channel.tipo == 'arquivo' else ('Link oficial' if channel.tipo == 'externo' else 'Ao vivo') }}{% if channel.favorito %} · <i class="bi bi-star-fill"></i>{% endif %}</small>
+                <small>{{ 'Arquivo' if channel.tipo == 'arquivo' else ('Link oficial' if channel.tipo == 'externo' else 'Ao vivo') }}{% if channel.favorito %} · <i class="bi bi-star-fill"></i>{% endif %}{% if channel.id == last_watched_channel_id %} · <span class="last-watched-episode">Último episódio assistido</span>{% endif %}</small>
               </span>
               <i class="bi bi-play-fill folder-item-playing"></i>
             </button>

@@ -113,6 +113,25 @@ if (video) {
 
   const releaseMedia = attachMediaSource(video, source, video.dataset.kind || "file", fail);
 
+  async function saveSeriesProgress() {
+    if (!video.dataset.progressUrl) return;
+    try {
+      const response = await fetch(video.dataset.progressUrl, {
+        method: "POST",
+        keepalive: true,
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    } catch (error) {
+      console.error("Não foi possível salvar o episódio assistido.", error);
+    }
+  }
+
+  video.addEventListener("play", () => { void saveSeriesProgress(); });
+  video.addEventListener("ended", async () => {
+    await saveSeriesProgress();
+    if (video.dataset.nextEpisode) window.location.assign(video.dataset.nextEpisode);
+  });
+
   video.addEventListener("loadeddata", ready, { once: true });
   video.addEventListener("canplay", ready, { once: true });
   if (new URLSearchParams(window.location.search).get("autoplay") === "1") {

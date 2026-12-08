@@ -22,7 +22,7 @@
   <div class="player-shell" id="player-shell">
   <section class="video-stage">
     {% if source_available %}
-      <video id="video-player" controls playsinline preload="metadata" data-source="{{ source }}" data-kind="{{ source_kind }}" data-type="{{ channel.tipo }}"></video>
+      <video id="video-player" controls playsinline preload="metadata" data-source="{{ source }}" data-kind="{{ source_kind }}" data-type="{{ channel.tipo }}"{% if channel.tipo == 'arquivo' %} data-progress-url="{{ url_for('update_series_progress', channel_id=channel.id) }}"{% endif %}{% if next_episode %} data-next-episode="{{ url_for('player', channel_id=next_episode.id, autoplay=1, pasta=channel.categoria) }}"{% endif %}></video>
       <div class="player-loading" id="player-loading"><span class="spinner"></span><span>Preparando reprodução...</span></div>
       <div class="player-error" id="player-error" hidden>
         <i class="bi bi-exclamation-triangle"></i>
