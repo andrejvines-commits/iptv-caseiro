@@ -358,6 +358,8 @@ https://example.com/new.m3u8
 
         home = self.client.get("/")
         self.assertIn(b'data-folder-url="/pasta?nome=Esportes"', home.data)
+        self.assertIn(b'id="folder-filter"', home.data)
+        self.assertIn(b'data-folder-name="Esportes"', home.data)
 
         folder = self.client.get("/pasta?nome=Esportes")
         self.assertEqual(folder.status_code, 200)

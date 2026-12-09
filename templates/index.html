@@ -36,6 +36,10 @@
   <aside class="sidebar" aria-label="Categorias">
     <p class="section-label">Pastas</p>
     <p class="sidebar-hint">Clique duas vezes para abrir com prévia</p>
+    <label class="search sidebar-search">
+      <i class="bi bi-search"></i>
+      <input id="folder-filter" type="search" placeholder="Buscar pasta" aria-label="Buscar pasta">
+    </label>
     <a class="category-link {{ 'active' if not selected_category and not favorites_only else '' }}" href="{{ url_for('index', q=search) }}" data-folder-url="{{ url_for('folder_view') }}">
       <i class="bi bi-collection-play"></i><span>Todos os canais</span>
     </a>
@@ -43,10 +47,11 @@
       <i class="bi bi-star-fill"></i><span>Favoritos</span><b>{{ favorite_count }}</b>
     </a>
     {% for category in categories %}
-      <a class="category-link {{ 'active' if selected_category == category and not favorites_only else '' }}" href="{{ url_for('index', categoria=category, q=search) }}" data-folder-url="{{ url_for('folder_view', nome=category) }}">
+      <a class="category-link {{ 'active' if selected_category == category and not favorites_only else '' }}" href="{{ url_for('index', categoria=category, q=search) }}" data-folder-url="{{ url_for('folder_view', nome=category) }}" data-folder-name="{{ category }}">
         <i class="bi bi-folder2"></i><span>{{ category }}</span>
       </a>
     {% endfor %}
+    <p class="folder-filter-empty" id="folder-filter-empty" hidden>Nenhuma pasta encontrada.</p>
     <div class="sidebar-footer">
       <span class="status-dot"></span>
       <span>Servidor local</span>

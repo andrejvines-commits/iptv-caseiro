@@ -29,6 +29,25 @@ document.querySelectorAll(".category-link[data-folder-url]").forEach((link) => {
   });
 });
 
+const folderFilter = document.querySelector("#folder-filter");
+const folderFilterEmpty = document.querySelector("#folder-filter-empty");
+const searchableFolders = [...document.querySelectorAll(".category-link[data-folder-name]")];
+
+function normalizeFolderName(value) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
+}
+
+folderFilter?.addEventListener("input", () => {
+  const query = normalizeFolderName(folderFilter.value.trim());
+  let visibleFolders = 0;
+  searchableFolders.forEach((folder) => {
+    const matches = normalizeFolderName(folder.dataset.folderName).includes(query);
+    folder.hidden = !matches;
+    if (matches) visibleFolders += 1;
+  });
+  if (folderFilterEmpty) folderFilterEmpty.hidden = !query || visibleFolders > 0;
+});
+
 document.querySelectorAll("form[data-confirm]").forEach((form) => {
   form.addEventListener("submit", (event) => {
     if (!window.confirm(form.dataset.confirm)) event.preventDefault();

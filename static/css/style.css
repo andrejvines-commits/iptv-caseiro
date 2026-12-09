@@ -40,7 +40,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .category-link:hover, .category-link.active { color: var(--text); background: var(--panel-2); }
 .category-link.active { color: var(--text); background: rgba(34, 197, 94, .14); box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .4); }
 .category-link { user-select: none; }
+.category-link[hidden] { display: none; }
 .sidebar-hint { margin: -8px 0 14px; color: var(--muted); font-size: 12px; opacity: .8; }
+.sidebar-search { width: 100%; height: 40px; margin: 0 0 12px; padding: 0 10px; }
+.sidebar-search input { min-width: 0; font-size: 13px; }
+.folder-filter-empty { margin: 8px 0; color: var(--muted); font-size: 12px; }
 .category-link.favorite-folder i { color: #ffd15c; }
 .category-link.favorite-folder b { min-width: 24px; margin-left: auto; padding: 3px 6px; color: #ffd15c; background: rgba(255, 209, 92, .1); border-radius: 20px; font-size: 11px; text-align: center; }
 .sidebar-footer { margin-top: auto; padding: 12px; display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
@@ -240,6 +244,7 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); line-height: 1.05; letter-spa
 .folder-item-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .folder-item-copy small { color: var(--muted); font-size: 12px; }
 .folder-item-copy small i { color: var(--focus); }
+.last-watched-episode { font-size: 10px; }
 .folder-item-playing { visibility: hidden; color: var(--accent); }
 .folder-item.is-selected .folder-item-playing { visibility: visible; }
 
@@ -247,6 +252,8 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); line-height: 1.05; letter-spa
   .app-shell { display: block; }
   .sidebar { position: static; width: 100%; height: auto; padding: 14px 18px; flex-direction: row; gap: 6px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .sidebar .section-label, .sidebar-footer { display: none; }
+  .sidebar-search { flex: 0 0 180px; margin: 0; }
+  .folder-filter-empty { flex: 0 0 auto; align-self: center; margin: 0 8px; }
   .category-link { flex: 0 0 auto; margin: 0; padding: 0 14px; }
   .category-link.active { box-shadow: inset 0 -3px var(--accent); }
   .content-heading, .admin-heading, .player-heading { align-items: stretch; flex-direction: column; }
